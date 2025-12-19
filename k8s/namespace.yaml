@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: rag-system
+  labels:
+    name: rag-system
+    app.kubernetes.io/name: rag-system
+    app.kubernetes.io/component: namespace
+    app.kubernetes.io/managed-by: kubectl
+    environment: demo
+    project: rag-k8s-demo
+  annotations:
+    description: "Isolated namespace for RAG system demonstration"
+    contact: "datadog-team"
+    created-by: "rag-k8s-demo"

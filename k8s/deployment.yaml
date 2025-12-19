@@ -1,0 +1,196 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rag-app
+  namespace: rag-system
+  labels:
+    app.kubernetes.io/name: rag-k8s-demo
+    app.kubernetes.io/component: application
+    app.kubernetes.io/managed-by: kubectl
+    app.kubernetes.io/version: "1.0.0"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: rag-k8s-demo
+      app.kubernetes.io/component: application
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: rag-k8s-demo
+        app.kubernetes.io/component: application
+        app.kubernetes.io/version: "1.0.0"
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: "/metrics"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+      containers:
+      - name: rag-app
+        image: rag-k8s-demo:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: http
+          containerPort: 8000
+          protocol: TCP
+        env:
+        # Load configuration from ConfigMap
+        - name: FAQ_DIR
+          valueFrom:
+            configMapKeyRef:
+              name: rag-config
+              key: FAQ_DIR
+        - name: LLM_MODEL
+          valueFrom:
+            configMapKeyRef:
+              name: rag-config
+              key: LLM_MODEL
+        - name: EMBED_MODEL
+          valueFrom:
+            configMapKeyRef:
+              name: rag-config
+              key: EMBED_MODEL
+        - name: CHUNK_SIZE
+          valueFrom:
+            configMapKeyRef:
+              name: rag-config
+              key: CHUNK_SIZE
+        - name: TOP_K_DEFAULT
+          valueFrom:
+            configMapKeyRef:
+              name: rag-config
+              key: TOP_K_DEFAULT
+        - name: DD_SERVICE
+          valueFrom:
+            configMapKeyRef:
+              name: rag-config
+              key: DD_SERVICE
+        - name: DD_ENV
+          valueFrom:
+            configMapKeyRef:
+              name: rag-config
+              key: DD_ENV
+        - name: DD_VERSION
+          valueFrom:
+            configMapKeyRef:
+              name: rag-config
+              key: DD_VERSION
+        - name: DD_SITE
+          valueFrom:
+            configMapKeyRef:
+              name: rag-config
+              key: DD_SITE
+        - name: DD_LLMOBS_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: rag-config
+              key: DD_LLMOBS_ENABLED
+        - name: DD_LLMOBS_ML_APP
+          valueFrom:
+            configMapKeyRef:
+              name: rag-config
+              key: DD_LLMOBS_ML_APP
+        - name: DD_AGENT_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: rag-config
+              key: DD_AGENT_HOST
+        - name: DD_TRACE_AGENT_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: rag-config
+              key: DD_TRACE_AGENT_PORT
+        - name: HOST
+          valueFrom:
+            configMapKeyRef:
+              name: rag-config
+              key: HOST
+        - name: PORT
+          valueFrom:
+            configMapKeyRef:
+              name: rag-config
+              key: PORT
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: rag-config
+              key: LOG_LEVEL
+        # Secret environment variables (to be created separately)
+        - name: OPENAI_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: rag-secrets
+              key: OPENAI_API_KEY
+        - name: DD_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: rag-secrets
+              key: DD_API_KEY
+        # Health checks
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 60
+          periodSeconds: 30
+          timeoutSeconds: 10
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        # Resource management
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "500m"
+          limits:
+            memory: "1Gi"
+            cpu: "1000m"
+        # Security context
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false
+          runAsNonRoot: true
+          runAsUser: 1001
+          runAsGroup: 1001
+          capabilities:
+            drop:
+            - ALL
+        # Volume mounts for logs
+        volumeMounts:
+        - name: logs
+          mountPath: /app/logs
+        - name: tmp
+          mountPath: /app/tmp
+      # Volumes
+      volumes:
+      - name: logs
+        emptyDir: {}
+      - name: tmp
+        emptyDir: {}
+      # Pod scheduling and disruption
+      restartPolicy: Always
+      terminationGracePeriodSeconds: 30
+      # Anti-affinity for better distribution
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                - key: app.kubernetes.io/name
+                  operator: In
+                  values:
+                  - rag-k8s-demo
+              topologyKey: kubernetes.io/hostname

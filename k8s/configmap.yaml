@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rag-config
+  namespace: rag-system
+  labels:
+    app.kubernetes.io/name: rag-k8s-demo
+    app.kubernetes.io/component: config
+    app.kubernetes.io/managed-by: kubectl
+data:
+  # Application Configuration
+  FAQ_DIR: "faqs"
+  LLM_MODEL: "gpt-3.5-turbo"
+  EMBED_MODEL: "text-embedding-ada-002"
+  CHUNK_SIZE: "200"
+  TOP_K_DEFAULT: "4"
+  
+  # Datadog Configuration
+  DD_SERVICE: "rag-k8s-demo"
+  DD_ENV: "kubernetes"
+  DD_VERSION: "1.0.0"
+  DD_SITE: "datadoghq.com"
+  DD_LLMOBS_ENABLED: "true"
+  DD_LLMOBS_ML_APP: "rag-k8s-demo"
+  
+  # Agent Configuration for cross-namespace access
+  DD_AGENT_HOST: "datadog-agent.otel-demo.svc.cluster.local"
+  DD_TRACE_AGENT_PORT: "8126"
+  
+  # Server Configuration
+  HOST: "0.0.0.0"
+  PORT: "8000"
+  
+  # Logging Configuration
+  LOG_LEVEL: "INFO"
